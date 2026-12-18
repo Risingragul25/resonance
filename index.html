@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Resonance – Play music in your browser</title>
 <meta name="description" content="A playable browser instrument with piano, organ, synth, bells, guitar, strings, flute, bass and drums.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,18 +11,18 @@
 <style>
 :root{--bg:#14122b;--panel:#1f1b44;--line:#3a3478;--ivory:#f4efe3;--ink:#1a1630;--pink:#ff3d81;--cyan:#35e0c9;--text:#ece9ff;--mute:#9a94d1}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif;min-height:100vh}
-main{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif;min-height:100vh;min-height:100dvh;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:1000px;margin:0 auto;padding:clamp(16px,4vw,28px) clamp(12px,3vw,18px) 48px}
 h1{font:700 clamp(28px,5vw,44px)/1.1 "Unbounded",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
 .sub{color:var(--mute);margin:0 0 22px;max-width:60ch}
 .scope{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;margin-bottom:18px}
-canvas{display:block;width:100%;height:150px}
+canvas{display:block;width:100%;height:clamp(90px,22vw,150px)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .lbl{font-weight:600;color:var(--mute);font-size:14px;margin:0 0 8px}
 button.inst,button.pad{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;transition:background .15s,border-color .15s}
 button.inst:hover,button.pad:hover{border-color:var(--cyan)}
 button.inst[aria-pressed="true"]{background:var(--cyan);color:var(--ink);border-color:var(--cyan);font-weight:600}
-button.pad{border-radius:10px;min-width:96px;padding:18px 10px;text-align:center}
+button.pad{border-radius:10px;min-width:0;padding:18px 10px;text-align:center}
 button.pad small{display:block;color:var(--mute)}
 button.pad.on{background:var(--pink);border-color:var(--pink);color:#fff}
 button.pad.on small{color:#fff}
@@ -33,11 +33,27 @@ input[type=range]{accent-color:var(--pink);width:130px}
 .oct button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;cursor:pointer}
 .oct b{color:var(--text);min-width:26px;text-align:center}
 .wrap{overflow-x:auto;padding-bottom:6px}
-.keys{position:relative;height:230px;min-width:640px;display:flex;border-radius:0 0 14px 14px;user-select:none;touch-action:none}
-.w{flex:1;background:var(--ivory);border:1px solid #cfc8b4;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;color:#6b6585;font-size:13px;cursor:pointer;transition:background .06s}
+.keys{position:relative;height:clamp(170px,46vw,260px);width:100%;display:flex;border-radius:0 0 14px 14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.w{flex:1;min-width:0;background:var(--ivory);border:1px solid #cfc8b4;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;color:#6b6585;font-size:13px;cursor:pointer;transition:background .06s}
 .w.on{background:var(--cyan);color:var(--ink)}
-.b{position:absolute;top:0;width:4.2%;height:60%;background:var(--ink);border-radius:0 0 7px 7px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:var(--mute);font-size:12px;cursor:pointer;transition:background .06s}
+.b{position:absolute;top:0;height:60%;background:var(--ink);border-radius:0 0 7px 7px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:var(--mute);font-size:12px;cursor:pointer;transition:background .06s}
 .b.on{background:var(--pink);color:#fff}
+button.tune{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;cursor:pointer;text-align:left;min-width:200px}
+button.tune small{display:block;color:var(--mute)}
+button.tune:hover{border-color:var(--cyan)}
+button.tune[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff}
+button.tune[aria-pressed="true"] small{color:#fff}
+#pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+#tunes button{flex:1 1 220px}
+button,.w,.b{touch-action:manipulation}
+@media (max-width:560px){
+  .ctl{gap:14px}.ctl label{flex:1 1 100%;justify-content:space-between}
+  input[type=range]{width:60%;height:28px}
+  button.inst{padding:9px 13px}
+  .w{font-size:11px;padding-bottom:6px}.b{font-size:10px}
+}
+@media (pointer:coarse){.w,.b{font-size:0}.hint,.kb-only{display:none}.oct button{width:44px;height:44px}button.pad{padding:22px 8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .hint{color:var(--mute);font-size:14px;margin-top:14px}
 kbd{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px}
 button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -60,10 +76,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
   </div>
 
   <div class="wrap"><div class="keys" id="keys"></div></div>
-  <p class="hint">Play notes with <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>P</kbd> <kbd>;</kbd>. Change octave with <kbd>Z</kbd> and <kbd>X</kbd>.</p>
+  <p class="hint kb-only">Play notes with <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>P</kbd> <kbd>;</kbd>. Change octave with <kbd>Z</kbd> and <kbd>X</kbd>.</p>
 
   <p class="lbl" style="margin-top:26px">Drums <span style="font-weight:400">(keys 1–6)</span></p>
   <div class="row" id="pads"></div>
+
+  <p class="lbl" style="margin-top:26px">Tamil-style background tunes <span style="font-weight:400">(original, loops until you stop)</span></p>
+  <div class="row" id="tunes"></div>
 </main>
 
 <script>
@@ -105,8 +124,8 @@ function init(){
   draw();
 }
 
-function startNote(m){
-  const I = INST[cur], t = ctx.currentTime, f = mtof(m);
+function startNote(m, name = cur){
+  const I = INST[name], t = ctx.currentTime, f = mtof(m);
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, t);
   env.gain.linearRampToValueAtTime(I.v, t + I.a);
@@ -158,16 +177,16 @@ function drum(k){
 /* ---------- UI ---------- */
 const keysEl = document.getElementById('keys'), keyEls = {};
 function baseMidi(){ return 48 + oct * 12; }
+let compact = innerWidth < 560;
 function buildKeys(){
   keysEl.innerHTML = ''; Object.keys(keyEls).forEach(k => delete keyEls[k]);
-  const whites = 15, ww = 100 / whites; let wi = 0;
-  for (let i = 0; i <= 24; i++){
+  const total = compact ? 12 : 24, whites = compact ? 8 : 15, ww = 100 / whites; let wi = 0;
+  for (let i = 0; i <= total; i++){
     const el = document.createElement('div'); const black = isBlack(i);
     el.className = black ? 'b' : 'w'; el.dataset.i = i;
     el.setAttribute('aria-label', NAMES[i % 12]);
-    const hint = i < KEYMAP.length ? KEYMAP[i].toUpperCase() : '';
-    el.textContent = hint;
-    if (black) el.style.left = (wi * ww - 2.1) + '%'; else wi++;
+    el.textContent = i < KEYMAP.length ? KEYMAP[i].toUpperCase() : '';
+    if (black){ el.style.width = (ww * .6) + '%'; el.style.left = (wi * ww - ww * .3) + '%'; } else wi++;
     keysEl.appendChild(el); keyEls[i] = el;
   }
 }
@@ -177,7 +196,7 @@ function down(i, id){
 }
 function up(id){
   const h = held.get(id); if (!h) return;
-  h.stop(); keyEls[h.i].classList.remove('on'); held.delete(id);
+  h.stop(); keyEls[h.i] && keyEls[h.i].classList.remove('on'); held.delete(id);
 }
 keysEl.addEventListener('pointerdown', e => {
   const k = e.target.closest('[data-i]'); if (!k) return;
@@ -221,7 +240,14 @@ function pulse(i){ const b = padsEl.children[i]; b.classList.add('on'); setTimeo
 /* ---------- Waveform ---------- */
 const cv = document.getElementById('scope'), c2 = cv.getContext('2d');
 function fit(){ const r = devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; }
-addEventListener('resize', fit); fit();
+let rz; addEventListener('resize', () => { fit(); clearTimeout(rz); rz = setTimeout(() => {
+  const c = innerWidth < 560; if (c !== compact){ [...held.keys()].forEach(up); compact = c; buildKeys(); }
+}, 150); });
+addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 250));
+fit();
+keysEl.addEventListener('contextmenu', e => e.preventDefault());
+['pointerdown','keydown','touchend'].forEach(ev => document.addEventListener(ev, () => init(), {passive:true}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state === 'suspended') ctx.resume(); });
 function draw(){
   requestAnimationFrame(draw);
   const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
@@ -231,6 +257,63 @@ function draw(){
   for (let i = 0; i < buf.length; i++){ const x = i / (buf.length - 1) * w, y = buf[i] / 255 * h; i ? c2.lineTo(x, y) : c2.moveTo(x, y); }
   c2.stroke();
 }
+/* ---------- Tunes: original, raga-based ---------- */
+const TUNES = [
+  { name:'Sunrise Mohanam', desc:'Soft flute melody, village morning feel', bpm:92, lead:'Flute', root:72, bs:-12,
+    scale:[0,2,4,7,9],
+    melody:[[2,1],[3,1],[4,2],[5,1],[4,.5],[3,.5],[2,1],[3,1],[4,1],[3,1],[2,1],[1,1],[2,1],[1,1],[0,2],
+            [4,1],[5,1],[6,2],[7,1],[6,.5],[5,.5],[4,1],[5,1],[6,1],[5,1],[4,1],[3,1],[2,1],[1,.5],[2,.5],[0,2]],
+    bass:[[-5,2],[-2,2]], drums:{kick:[0,4], hat:[2,6]} },
+  { name:'Kalyani Evening', desc:'Slow romantic strings', bpm:76, lead:'Strings', root:60, bs:0,
+    scale:[0,2,4,6,7,9,11],
+    melody:[[0,2],[2,1],[4,1],[5,2],[4,1],[2,1],[3,1.5],[4,.5],[5,1],[6,1],[7,3],[5,1],
+            [6,1],[5,1],[4,1],[3,1],[4,1],[3,1],[2,1],[1,1],[2,1],[1,1],[0,1],[-1,1],[0,4]],
+    bass:[[-7,2],[-3,2]], drums:{} },
+  { name:'Mass Beat', desc:'Fast folk-drum energy, hero-entry style', bpm:128, lead:'Synth', root:60, bs:0,
+    scale:[0,1,4,5,7,8,11],
+    melody:[[0,.5],[0,.5],[1,.5],[0,.5],[2,1],[1,.5],[0,.5],[2,.5],[2,.5],[3,.5],[2,.5],[4,1],[3,.5],[2,.5],
+            [4,.5],[4,.5],[5,.5],[4,.5],[6,1],[5,.5],[4,.5],[4,.5],[3,.5],[2,1],[1,1],[0,1]],
+    bass:[[-7,1],[-7,.5],[-7,.5],[-4,1],[-7,1]], drums:{kick:[0,3,4], snare:[2,6], hat:[0,1,2,3,4,5,6,7], tom:[7]} }
+];
+let tuneTimers = [], tuneStops = new Set(), tuneOn = null;
+const tunesEl = document.getElementById('tunes');
+function degMidi(T, d){ const n = T.scale.length; return T.root + T.scale[((d % n) + n) % n] + 12 * Math.floor(d / n); }
+function tuneNote(name, m, dur){
+  const stop = startNote(m, name);
+  const end = () => { if (tuneStops.delete(end)) stop(); };
+  tuneStops.add(end); tuneTimers.push(setTimeout(end, dur * 1000));
+}
+function stopTune(){
+  tuneTimers.forEach(clearTimeout); tuneTimers = [];
+  tuneStops.forEach(f => f()); tuneStops.clear(); tuneOn = null;
+  [...tunesEl.children].forEach(b => b.setAttribute('aria-pressed', false));
+}
+function playTune(T, btn){
+  init();
+  if (tuneOn === T && btn) return stopTune();
+  stopTune(); tuneOn = T;
+  [...tunesEl.children].forEach(b => b.setAttribute('aria-pressed', b === btn));
+  loopTune(T);
+}
+function loopTune(T){
+  const spb = 60 / T.bpm, ev = []; let t = 0;
+  T.melody.forEach(([d, b]) => { ev.push([t, () => tuneNote(T.lead, degMidi(T, d), b * spb * .95)]); t += b * spb; });
+  const bars = Math.round(t / (4 * spb));
+  for (let bar = 0; bar < bars; bar++){
+    let tb = bar * 4 * spb;
+    T.bass.forEach(([d, b]) => { const at = tb, m = degMidi(T, d) + T.bs; ev.push([at, () => tuneNote('Bass', m, b * spb * .9)]); tb += b * spb; });
+    Object.entries(T.drums).forEach(([k, steps]) => steps.forEach(s => ev.push([bar * 4 * spb + s * .5 * spb, () => drum(k)])));
+  }
+  ev.forEach(([at, fn]) => tuneTimers.push(setTimeout(fn, at * 1000)));
+  tuneTimers.push(setTimeout(() => { if (tuneOn === T) { tuneTimers = []; loopTune(T); } }, t * 1000));
+}
+TUNES.forEach(T => {
+  const b = document.createElement('button'); b.className = 'tune'; b.setAttribute('aria-pressed', false);
+  b.innerHTML = T.name + '<small>' + T.desc + '</small>';
+  b.onclick = () => playTune(T, b);
+  tunesEl.appendChild(b);
+});
+
 buildKeys();
 (function idle(){ c2.strokeStyle = '#3a3478'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(0, cv.height/2); c2.lineTo(cv.width, cv.height/2); c2.stroke(); })();
 </script>
