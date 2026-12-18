@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance – Play music in your browser</title>
+<meta name="description" content="A playable browser instrument with piano, organ, synth, bells, guitar, strings, flute, bass and drums.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14122b;--panel:#1f1b44;--line:#3a3478;--ivory:#f4efe3;--ink:#1a1630;--pink:#ff3d81;--cyan:#35e0c9;--text:#ece9ff;--mute:#9a94d1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+h1{font:700 clamp(28px,5vw,44px)/1.1 "Unbounded",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 22px;max-width:60ch}
+.scope{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;margin-bottom:18px}
+canvas{display:block;width:100%;height:150px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.lbl{font-weight:600;color:var(--mute);font-size:14px;margin:0 0 8px}
+button.inst,button.pad{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+button.inst:hover,button.pad:hover{border-color:var(--cyan)}
+button.inst[aria-pressed="true"]{background:var(--cyan);color:var(--ink);border-color:var(--cyan);font-weight:600}
+button.pad{border-radius:10px;min-width:96px;padding:18px 10px;text-align:center}
+button.pad small{display:block;color:var(--mute)}
+button.pad.on{background:var(--pink);border-color:var(--pink);color:#fff}
+button.pad.on small{color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-bottom:18px;color:var(--mute);font-size:14px}
+.ctl label{display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--pink);width:130px}
+.oct{display:flex;align-items:center;gap:8px}
+.oct button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;cursor:pointer}
+.oct b{color:var(--text);min-width:26px;text-align:center}
+.wrap{overflow-x:auto;padding-bottom:6px}
+.keys{position:relative;height:230px;min-width:640px;display:flex;border-radius:0 0 14px 14px;user-select:none;touch-action:none}
+.w{flex:1;background:var(--ivory);border:1px solid #cfc8b4;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;color:#6b6585;font-size:13px;cursor:pointer;transition:background .06s}
+.w.on{background:var(--cyan);color:var(--ink)}
+.b{position:absolute;top:0;width:4.2%;height:60%;background:var(--ink);border-radius:0 0 7px 7px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:var(--mute);font-size:12px;cursor:pointer;transition:background .06s}
+.b.on{background:var(--pink);color:#fff}
+.hint{color:var(--mute);font-size:14px;margin-top:14px}
+kbd{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Resonance</h1>
+  <p class="sub">Eight instruments and a drum kit. Press keys on your keyboard or tap the keys below.</p>
+
+  <div class="scope"><canvas id="scope" aria-label="Live waveform"></canvas></div>
+
+  <p class="lbl">Instrument</p>
+  <div class="row" id="insts"></div>
+
+  <div class="ctl">
+    <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+    <label>Reverb <input type="range" id="rev" min="0" max="100" value="25"></label>
+    <div class="oct">Octave <button id="od" aria-label="Octave down">−</button><b id="ov">0</b><button id="ou" aria-label="Octave up">+</button></div>
+  </div>
+
+  <div class="wrap"><div class="keys" id="keys"></div></div>
+  <p class="hint">Play notes with <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>P</kbd> <kbd>;</kbd>. Change octave with <kbd>Z</kbd> and <kbd>X</kbd>.</p>
+
+  <p class="lbl" style="margin-top:26px">Drums <span style="font-weight:400">(keys 1–6)</span></p>
+  <div class="row" id="pads"></div>
+</main>
+
+<script>
+const INST = {
+  Piano:  {p:[['triangle',1,.6,0],['sine',2,.25,0],['sine',3,.1,0]],a:.005,d:.6,s:.08,r:.25,v:.5,fm:8,fe:3},
+  Organ:  {p:[['sine',1,.5,0],['sine',2,.3,0],['sine',3,.15,0],['sine',4,.1,0]],a:.02,d:.1,s:1,r:.08,v:.4,fm:20,fe:20},
+  Synth:  {p:[['sawtooth',1,.4,-7],['sawtooth',1,.4,7]],a:.01,d:.3,s:.6,r:.2,v:.35,fm:6,fe:3},
+  Bell:   {p:[['sine',1,.5,0],['sine',2.76,.25,0],['sine',5.4,.12,0],['sine',8.93,.06,0]],a:.003,d:1.5,s:0,r:.6,v:.5,fm:30,fe:30},
+  Guitar: {p:[['sawtooth',1,.5,0],['square',2,.1,0]],a:.002,d:.25,s:.05,r:.15,v:.5,fm:10,fe:2},
+  Strings:{p:[['sawtooth',1,.35,-9],['sawtooth',1,.35,9],['sawtooth',2,.1,0]],a:.35,d:.3,s:.9,r:.5,v:.3,fm:4,fe:3,vib:1},
+  Flute:  {p:[['sine',1,.6,0],['triangle',2,.1,0]],a:.08,d:.1,s:.85,r:.15,v:.5,fm:12,fe:8,vib:1},
+  Bass:   {p:[['square',.5,.3,0],['sine',.5,.6,0]],a:.005,d:.2,s:.6,r:.12,v:.5,fm:3,fe:2}
+};
+const KEYMAP = 'awsedftgyhujkolp;'; // semitones 0..16
+const DRUMS = [['Kick','kick'],['Snare','snare'],['Hi-hat','hat'],['Clap','clap'],['Tom','tom'],['Crash','crash']];
+const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const isBlack = n => [1,3,6,8,10].includes(n % 12);
+const mtof = m => 440 * 2 ** ((m - 69) / 12);
+
+let ctx, master, dry, wet, analyser, noiseBuf;
+let cur = 'Piano', oct = 0;
+const held = new Map();
+
+function init(){
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = .7;
+  const comp = ctx.createDynamicsCompressor();
+  analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+  dry = ctx.createGain(); wet = ctx.createGain(); wet.gain.value = .25;
+  const conv = ctx.createConvolver();
+  const len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+  conv.buffer = ir;
+  dry.connect(master); dry.connect(conv); conv.connect(wet); wet.connect(master);
+  master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
+  draw();
+}
+
+function startNote(m){
+  const I = INST[cur], t = ctx.currentTime, f = mtof(m);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(I.v, t + I.a);
+  env.gain.setTargetAtTime(I.v * I.s, t + I.a, I.d);
+  const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(Math.min(f * I.fm, 18000), t);
+  flt.frequency.setTargetAtTime(Math.min(f * I.fe, 18000), t, .25);
+  flt.connect(env); env.connect(dry);
+  const oscs = [];
+  let lfo;
+  if (I.vib){ lfo = ctx.createOscillator(); lfo.frequency.value = 5.2; const lg = ctx.createGain(); lg.gain.value = 12; lfo.connect(lg); oscs.push(lfo); lfo._g = lg; lfo.start(t); }
+  I.p.forEach(([type, ratio, g, det]) => {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = type; o.frequency.value = f * ratio; o.detune.value = det; og.gain.value = g;
+    if (lfo) lfo._g.connect(o.detune);
+    o.connect(og); og.connect(flt); o.start(t); oscs.push(o);
+  });
+  return () => {
+    const n = ctx.currentTime;
+    env.gain.cancelScheduledValues(n);
+    env.gain.setValueAtTime(env.gain.value, n);
+    env.gain.setTargetAtTime(0, n, I.r / 3);
+    oscs.forEach(o => o.stop(n + I.r * 2 + .1));
+  };
+}
+
+function noise(dur, type, freq, vol, q){
+  const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+  const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(dry); s.start(t, Math.random()); s.stop(t + dur);
+}
+function thump(f0, f1, dur, vol){
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .6);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(dry); o.start(t); o.stop(t + dur);
+}
+function drum(k){
+  init();
+  if (k === 'kick') thump(150, 40, .45, 1);
+  if (k === 'snare'){ noise(.2, 'highpass', 1800, .7); thump(220, 120, .12, .5); }
+  if (k === 'hat') noise(.07, 'highpass', 7000, .5);
+  if (k === 'clap'){ [0,.012,.024].forEach(d => setTimeout(() => noise(.09, 'bandpass', 1500, .6, 1.2), d*1000)); }
+  if (k === 'tom') thump(220, 90, .4, .9);
+  if (k === 'crash') noise(1.4, 'highpass', 5000, .45);
+}
+
+/* ---------- UI ---------- */
+const keysEl = document.getElementById('keys'), keyEls = {};
+function baseMidi(){ return 48 + oct * 12; }
+function buildKeys(){
+  keysEl.innerHTML = ''; Object.keys(keyEls).forEach(k => delete keyEls[k]);
+  const whites = 15, ww = 100 / whites; let wi = 0;
+  for (let i = 0; i <= 24; i++){
+    const el = document.createElement('div'); const black = isBlack(i);
+    el.className = black ? 'b' : 'w'; el.dataset.i = i;
+    el.setAttribute('aria-label', NAMES[i % 12]);
+    const hint = i < KEYMAP.length ? KEYMAP[i].toUpperCase() : '';
+    el.textContent = hint;
+    if (black) el.style.left = (wi * ww - 2.1) + '%'; else wi++;
+    keysEl.appendChild(el); keyEls[i] = el;
+  }
+}
+function down(i, id){
+  init(); if (held.has(id)) return;
+  held.set(id, {i, stop: startNote(baseMidi() + i)}); keyEls[i].classList.add('on');
+}
+function up(id){
+  const h = held.get(id); if (!h) return;
+  h.stop(); keyEls[h.i].classList.remove('on'); held.delete(id);
+}
+keysEl.addEventListener('pointerdown', e => {
+  const k = e.target.closest('[data-i]'); if (!k) return;
+  k.setPointerCapture?.(e.pointerId); down(+k.dataset.i, 'p' + e.pointerId);
+});
+['pointerup','pointercancel'].forEach(ev => keysEl.addEventListener(ev, e => up('p' + e.pointerId)));
+
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), i = KEYMAP.indexOf(k);
+  if (i >= 0) return down(i, 'k' + k);
+  if (k === 'z') return setOct(oct - 1);
+  if (k === 'x') return setOct(oct + 1);
+  const d = parseInt(k, 10);
+  if (d >= 1 && d <= 6) { pulse(d - 1); drum(DRUMS[d - 1][1]); }
+});
+document.addEventListener('keyup', e => up('k' + e.key.toLowerCase()));
+window.addEventListener('blur', () => [...held.keys()].forEach(up));
+
+function setOct(n){ oct = Math.max(-2, Math.min(2, n)); document.getElementById('ov').textContent = oct; }
+document.getElementById('od').onclick = () => setOct(oct - 1);
+document.getElementById('ou').onclick = () => setOct(oct + 1);
+document.getElementById('vol').oninput = e => { init(); master.gain.value = e.target.value / 100; };
+document.getElementById('rev').oninput = e => { init(); wet.gain.value = e.target.value / 100; };
+
+const instsEl = document.getElementById('insts');
+Object.keys(INST).forEach(n => {
+  const b = document.createElement('button'); b.className = 'inst'; b.textContent = n;
+  b.setAttribute('aria-pressed', n === cur);
+  b.onclick = () => { cur = n; [...instsEl.children].forEach(c => c.setAttribute('aria-pressed', c === b)); };
+  instsEl.appendChild(b);
+});
+const padsEl = document.getElementById('pads');
+DRUMS.forEach(([label, k], i) => {
+  const b = document.createElement('button'); b.className = 'pad'; b.innerHTML = label + '<small>' + (i + 1) + '</small>';
+  b.addEventListener('pointerdown', () => { pulse(i); drum(k); });
+  padsEl.appendChild(b);
+});
+function pulse(i){ const b = padsEl.children[i]; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110); }
+
+/* ---------- Waveform ---------- */
+const cv = document.getElementById('scope'), c2 = cv.getContext('2d');
+function fit(){ const r = devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; }
+addEventListener('resize', fit); fit();
+function draw(){
+  requestAnimationFrame(draw);
+  const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
+  const w = cv.width, h = cv.height; c2.clearRect(0, 0, w, h);
+  const g = c2.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#35e0c9'); g.addColorStop(1, '#ff3d81');
+  c2.strokeStyle = g; c2.lineWidth = 3 * (devicePixelRatio || 1); c2.lineJoin = 'round'; c2.beginPath();
+  for (let i = 0; i < buf.length; i++){ const x = i / (buf.length - 1) * w, y = buf[i] / 255 * h; i ? c2.lineTo(x, y) : c2.moveTo(x, y); }
+  c2.stroke();
+}
+buildKeys();
+(function idle(){ c2.strokeStyle = '#3a3478'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(0, cv.height/2); c2.lineTo(cv.width, cv.height/2); c2.stroke(); })();
+</script>
+</body>
+</html>
